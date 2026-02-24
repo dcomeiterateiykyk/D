@@ -1,0 +1,200 @@
+<!-- "D:\D\d-example\d-example.html" -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>0004 — clear — color</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body {
+      height:100%; background:#111; color:#fff;
+      font:14px/1.6 monospace;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:32px;
+    }
+
+    /* -- icon display ---------------------------------------------- */
+    #icon-wrap {
+      display:flex; gap:32px; align-items:center;
+    }
+
+    .icon-cell {
+      display:flex; flex-direction:column; align-items:center; gap:8px;
+    }
+    .icon-cell span { font-size:10px; opacity:0.3; letter-spacing:0.1em; }
+
+    /* icon backgrounds */
+    .bg-black { background:#000; padding:4px; }
+    .bg-mid   { background:#222; padding:4px; }
+    .bg-white { background:#fff; padding:4px; }
+
+    /* -- sliders --------------------------------------------------- */
+    #controls {
+      display:flex; flex-direction:column; gap:16px;
+      width:360px;
+    }
+
+    .row {
+      display:flex; align-items:center; gap:12px;
+    }
+    .row label {
+      width:24px; font-size:11px; opacity:0.4; letter-spacing:0.1em;
+      flex-shrink:0;
+    }
+    .row input[type=range] {
+      flex:1; accent-color:#fff;
+      height:2px; cursor:pointer;
+    }
+    .row .val {
+      width:48px; text-align:right; font-size:12px; opacity:0.5;
+    }
+
+    /* -- readout --------------------------------------------------- */
+    #readout {
+      font-size:11px; opacity:0.3; letter-spacing:0.08em;
+      text-align:center;
+    }
+
+    /* -- ini preview ----------------------------------------------- */
+    #ini {
+      font-size:12px; opacity:0.45; line-height:1.9;
+      white-space:pre; text-align:left;
+      border-top:1px solid #222; padding-top:16px;
+      width:360px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- three size previews on three backgrounds -->
+  <div id="icon-wrap">
+    <div class="icon-cell">
+      <div class="bg-black"><svg id="svg-32" width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <span>32px / black</span>
+    </div>
+    <div class="icon-cell">
+      <div class="bg-mid"><svg id="svg-64" width="64" height="64" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <span>64px / mid</span>
+    </div>
+    <div class="icon-cell">
+      <div class="bg-white"><svg id="svg-16" width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <span>16px / white</span>
+    </div>
+  </div>
+
+  <!-- OKLCH sliders -->
+  <div id="controls">
+    <div class="row">
+      <label>L</label>
+      <input type="range" id="sl-l" min="0" max="100" value="100" step="1">
+      <span class="val" id="vl">100</span>
+    </div>
+    <div class="row">
+      <label>C</label>
+      <input type="range" id="sl-c" min="0" max="0.4" value="0" step="0.001">
+      <span class="val" id="vc">0.000</span>
+    </div>
+    <div class="row">
+      <label>H</label>
+      <input type="range" id="sl-h" min="0" max="360" value="0" step="1">
+      <span class="val" id="vh">0</span>
+    </div>
+  </div>
+
+  <div id="readout">oklch(100% 0.000 0)</div>
+
+  <div id="ini">[node]
+id = 0004
+name = clear
+action = clear
+surface = terminal
+icon = 0004.svg
+color_l = 100
+color_c = 0.000
+color_h = 0</div>
+
+  <script>
+    // -- SVG content (white paintbrush, no background rect)
+    // background comes from the parent cell so we can preview on any bg
+    var SVG_INNER = `
+      <g id="brush">
+        <!-- handle -->
+        <rect x="18" y="2" width="4" height="14" rx="1.5"
+              fill="none" stroke="currentColor" stroke-width="1.2"
+              transform="rotate(45 20 9)"/>
+        <!-- grip lines -->
+        <line x1="16.5" y1="5.5" x2="21.5" y2="10.5"
+              stroke="currentColor" stroke-width="0.6" opacity="0.4"/>
+        <line x1="15"   y1="7"   x2="20"   y2="12"
+              stroke="currentColor" stroke-width="0.6" opacity="0.4"/>
+        <!-- ferrule -->
+        <rect x="9" y="15" width="6" height="3" rx="0.5"
+              fill="currentColor" opacity="0.6"
+              transform="rotate(45 12 16.5)"/>
+        <!-- bristles -->
+        <path d="M 7 20 Q 4 22 3 26 Q 5 28 8 27 Q 10 24 11 21 Z"
+              fill="currentColor" opacity="0.9"/>
+        <path d="M 8 21 Q 6 24 5 27"
+              fill="none" stroke="black" stroke-width="0.8" opacity="0.3"/>
+        <!-- label -->
+        <text x="16" y="30.5"
+              font-family="monospace" font-size="5.5"
+              fill="currentColor" opacity="0.7"
+              text-anchor="middle" letter-spacing="0.5">CLEAR</text>
+      </g>`;
+
+    // inject into all three svgs
+    ['svg-32','svg-64','svg-16'].forEach(function(id) {
+      document.getElementById(id).innerHTML = SVG_INNER;
+    });
+
+    // -- color state
+    var L = 100, C = 0, H = 0;
+
+    function oklchCSS() {
+      return 'oklch(' + L + '% ' + C.toFixed(3) + ' ' + H + ')';
+    }
+
+    function apply() {
+      var color = oklchCSS();
+      ['svg-32','svg-64','svg-16'].forEach(function(id) {
+        document.getElementById(id).style.color = color;
+      });
+      document.getElementById('readout').textContent = color;
+      document.getElementById('ini').textContent =
+        '[node]\n' +
+        'id = 0004\n' +
+        'name = clear\n' +
+        'action = clear\n' +
+        'surface = terminal\n' +
+        'icon = 0004.svg\n' +
+        'color_l = ' + L + '\n' +
+        'color_c = ' + C.toFixed(3) + '\n' +
+        'color_h = ' + H;
+    }
+
+    // -- slider wiring
+    document.getElementById('sl-l').addEventListener('input', function() {
+      L = parseFloat(this.value);
+      document.getElementById('vl').textContent = L;
+      apply();
+    });
+    document.getElementById('sl-c').addEventListener('input', function() {
+      C = parseFloat(this.value);
+      document.getElementById('vc').textContent = C.toFixed(3);
+      apply();
+    });
+    document.getElementById('sl-h').addEventListener('input', function() {
+      H = parseFloat(this.value);
+      document.getElementById('vh').textContent = H;
+      apply();
+    });
+
+    // -- boot
+    apply();
+  </script>
+
+</body>
+</html>

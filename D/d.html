@@ -1,0 +1,177 @@
+<!-- "D:\D\d.html" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body {
+      height:100%; background:#000; color:#bfff00;
+      font:14px/1.6 monospace;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:24px;
+    }
+
+    /* -- list -------------------------------------------------------- */
+    #list {
+      width:320px;
+      border:1px solid #1a1a1a;
+    }
+
+    .row {
+      display:flex; align-items:center;
+      padding:4px 8px; gap:8px;
+      border-bottom:1px solid #0d0d0d;
+      cursor:default;
+    }
+    .row:hover { background:#0d0d0d; }
+    .row.lit { color:#fff; }
+
+    .id   { opacity:0.4; width:40px; flex-shrink:0; }
+    .name { flex:1; }
+    .del  {
+      opacity:0; cursor:pointer; color:#444;
+      font-size:10px; padding:0 4px;
+    }
+    .row:hover .del { opacity:1; }
+    .del:hover { color:#bfff00; }
+
+    /* -- input ------------------------------------------------------- */
+    #add {
+      display:flex; gap:8px; width:320px;
+    }
+    #add input {
+      flex:1; background:#0d0d0d; border:1px solid #1a1a1a;
+      color:#bfff00; font:14px/1 monospace; padding:6px 8px;
+      outline:none;
+    }
+    #add input:focus { border-color:#333; }
+    #add button {
+      background:transparent; border:1px solid #1a1a1a;
+      color:#bfff00; font:14px/1 monospace;
+      padding:6px 12px; cursor:pointer;
+    }
+    #add button:hover { border-color:#333; background:#0d0d0d; }
+
+    /* -- clear button ------------------------------------------------ */
+    #clear-btn {
+      display:flex; align-items:center; justify-content:center;
+      width:32px; height:32px;
+      border:1px solid transparent; cursor:pointer;
+    }
+    #clear-btn:hover { border-color:#333; background:#0d0d0d; }
+    #clear-btn img { width:16px; height:16px; opacity:0.5; pointer-events:none; }
+    #clear-btn:hover img { opacity:1; }
+
+    /* -- bit log ----------------------------------------------------- */
+    #log {
+      width:320px; font-size:11px; opacity:0.5;
+      min-height:18px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="list"></div>
+
+  <div id="add">
+    <input id="input" type="text" placeholder="name your node">
+    <button id="add-btn">+</button>
+  </div>
+
+  <div id="clear-btn">
+    <img src="icons/Clear.svg" alt="">
+  </div>
+
+  <div id="log"></div>
+
+  <script>
+    // forge.html — 1D world
+    // The list is the interface.
+    // Every change flips a bit and logs it.
+
+    var list = [
+      { id: 0, name: 'bit',   fixed: true },
+      { id: 1, name: '1D',    fixed: true },
+      { id: 2, name: '2D',    fixed: true },
+      { id: 3, name: '3D',    fixed: true },
+      { id: 4, name: 'clear', fixed: true },
+    ];
+
+    var nextId = 5;
+
+    function pad(n) { return String(n).padStart(4,'0'); }
+
+    function log(id, name, action) {
+      document.getElementById('log').textContent =
+        pad(id) + '  ' + name + '  →  bit: 1  [' + action + ']';
+    }
+
+    function render() {
+      var el = document.getElementById('list');
+      el.innerHTML = '';
+      list.forEach(function(node) {
+        var row  = document.createElement('div');
+        row.className = 'row';
+
+        var id   = document.createElement('span');
+        id.className = 'id';
+        id.textContent = pad(node.id);
+
+        var name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = node.name;
+
+        var del  = document.createElement('span');
+        del.className = 'del';
+        del.textContent = '✕';
+
+        if (!node.fixed) {
+          del.addEventListener('click', function(e) {
+            e.stopPropagation();
+            log(node.id, node.name, 'delete');
+            list = list.filter(function(n) { return n.id !== node.id; });
+            render();
+          });
+        }
+
+        row.appendChild(id);
+        row.appendChild(name);
+        row.appendChild(del);
+        el.appendChild(row);
+      });
+    }
+
+    // -- clear button ------------------------------------------------
+    document.getElementById('clear-btn').addEventListener('click', function() {
+      log(4, 'clear', 'clear');
+      // remove all non-fixed nodes
+      list = list.filter(function(n) { return n.fixed; });
+      render();
+    });
+
+    // -- add node ----------------------------------------------------
+    function addNode() {
+      var input = document.getElementById('input');
+      var name  = input.value.trim();
+      if (!name) return;
+      var node = { id: nextId++, name: name, fixed: false };
+      list.push(node);
+      log(node.id, node.name, 'add');
+      input.value = '';
+      render();
+    }
+
+    document.getElementById('add-btn').addEventListener('click', addNode);
+    document.getElementById('input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') addNode();
+    });
+
+    render();
+  </script>
+
+</body>
+</html>
